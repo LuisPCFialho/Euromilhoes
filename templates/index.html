@@ -899,6 +899,9 @@
               <button class="btn btn-ghost btn-sm" onclick="configurarJSC()" title="Configurar prefixo e número inicial usados pelo botão JSC" aria-label="Configurar JSC">
                 <i class="fa-solid fa-gear" style="color:#74c0fc;"></i>
               </button>
+              <a class="btn btn-ghost btn-sm" href="static/jsc_autofill.user.js" target="_blank" title="Instalar ou actualizar o script Tampermonkey que regista as chaves no portal da Santa Casa">
+                <i class="fa-solid fa-download me-1" style="color:#ffa94d;"></i>Script JSC
+              </a>
               <button class="btn btn-ghost btn-sm" onclick="partilharChaves()" title="Partilhar chaves" aria-label="Partilhar">
                 <i class="fa-solid fa-share-nodes me-1" style="color:#74c0fc;"></i>Partilhar
               </button>
@@ -3900,7 +3903,8 @@ function apostarNoJSC() {
     ch.numeros.join(",") + ":" + ch.estrelas.join(",")
   ).join(";");
   const total = Math.ceil(lastChaves.length / 5);
-  const url = `https://www.jogossantacasa.pt/web/ChavesFavoritas/#fav=${hash}&p=${encodeURIComponent(prefix)}&s=${start}&b=0`;
+  const url = `https://www.jogossantacasa.pt/web/ChavesFavoritas/#fav=${hash}&p=${encodeURIComponent(prefix)}&s=${start}&b=0`
+    + `&w=${encodeURIComponent(urlWhatsApp(construirMensagemWhatsApp(lastChaves, prefix, start)))}`;
   // Enviar para AIJackpot ANTES de abrir a janela da Santa Casa: enfileira
   // (operação que nunca falha) e arranca o envio enquanto a página ainda está
   // em primeiro plano. Não usar await aqui — abortaria silenciosamente o popup.
@@ -3924,6 +3928,10 @@ function apostarNoJSC() {
 // WhatsApp exige sempre confirmação de envio pelo utilizador).
 // ════════════════════════════════════════════════════════════════════
 const WHATSAPP_DESTINO = "351960052973"; // +351 960 052 973 (sem + nem espaços)
+
+function urlWhatsApp(msg) {
+  return `https://wa.me/${WHATSAPP_DESTINO}?text=${encodeURIComponent(msg)}`;
+}
 
 function construirMensagemWhatsApp(chaves, prefix, start) {
   const info = proximoSorteioInfo();
@@ -3978,8 +3986,7 @@ function prepararPartilhaWhatsApp(chaves, prefix, start) {
 function abrirPartilhaWhatsApp() {
   const msg = window._waMensagem;
   if (!msg) { toast("Nada para partilhar. Clica primeiro no botão JSC.", "warning"); return; }
-  const url = `https://wa.me/${WHATSAPP_DESTINO}?text=${encodeURIComponent(msg)}`;
-  window.open(url, "_blank");
+  window.open(urlWhatsApp(msg), "_blank");
 }
 
 // ════════════════════════════════════════════════════════════════════
