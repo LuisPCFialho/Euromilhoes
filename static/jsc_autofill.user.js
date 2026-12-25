@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Euromilhoes — Auto-preencher chaves favoritas no JSC
 // @namespace    aijackpot.pt
-// @version      0.6.1
+// @version      0.6.2
 // @description  Entra via ChavesFavoritas, preenche 5 chaves, guarda nas favoritas e renomeia. Nome com 4 dígitos (PREFIXO_NNNN).
 // @match        https://www.jogossantacasa.pt/web/JogarEuromilhoes/*
 // @match        https://www.jogossantacasa.pt/web/ChavesFavoritas/*
@@ -86,13 +86,19 @@
     return true;
   }
 
-  function fillKeysIntoSlots(keys) {
-    let ok = 0, total = 0;
-    keys.forEach((k, slot) => {
-      (k.numeros || []).forEach(n => { total++; if (clickCell(`numbers_${slot}_${n - 1}`)) ok++; });
-      (k.estrelas || []).forEach(e => { total++; if (clickCell(`stars_${slot}_${e - 1}`)) ok++; });
+  function cellIds(keys) {
+    return keys.flatMap((k, slot) => [
+      ...(k.numeros || []).map(n => `numbers_${slot}_${n - 1}`),
+      ...(k.estrelas || []).map(e => `stars_${slot}_${e - 1}`),
+    ]);
+  }
+  // O portal põe class="selected" nas células que aceitou. Clicar não chega como
+  // prova: antes de a página estar pronta, os cliques não fazem nada.
+  function porMarcar(keys) {
+    return cellIds(keys).filter(id => {
+      const el = document.getElementById(id);
+      return !el || !el.classList.contains('selected');
     });
-    return { ok, total };
   }
 
   function countSlots() {
@@ -383,8 +389,19 @@
   }
 
   function fillAndConfirm(pending) {
-    const r = fillKeysIntoSlots(pending.keys);
-    status(`Preenchidas ${pending.keys.length} chave(s) — ${r.ok}/${r.total} cliques OK.<br>Nome: <b>${pending.name}</b><br>À espera do botão laranja…`, '#51cf66');
+    status('A marcar os números…', '#ffd43b');
+    // Clica só no que falta marcar, e repete até o portal ter aceitado tudo.
+    waitFor(() => {
+      const falta = porMarcar(pending.keys);
+      falta.forEach(clickCell);
+      return falta.length === 0;
+    }, () => confirmar(pending), { interval: 700, maxTries: 15, onFail: () => {
+      status(`O portal não aceitou ${porMarcar(pending.keys).length} de ${cellIds(pending.keys).length} números. Nada foi registado.`, '#ff6b6b');
+    }});
+  }
+
+  function confirmar(pending) {
+    status(`${pending.keys.length} chave(s) marcadas.<br>Nome: <b>${pending.name}</b><br>À espera do botão laranja…`, '#51cf66');
     // Wait for the orange "Adicionar às Chaves Favoritas" button (takes a few seconds to render)
     waitFor(() => favBtn(), () => {
       const fb = favBtn();
@@ -421,6 +438,7 @@
     if (isFav) flowFavoritas();
     else if (isJogar) flowJogar();
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
-  else boot();
+  // Só com a página completa: antes disso os botões do portal ainda não respondem.
+  if (document.readyState === 'complete') boot();
+  else window.addEventListener('load', () => setTimeout(boot, 300));
 })();
