@@ -3884,6 +3884,15 @@ function proximoSorteioYYYYMM() {
   return proximoSorteioInfo().yyyymm;
 }
 
+// Abre num separador novo. Se for bloqueado (null), abre neste mesmo separador.
+// Sem "noopener": com ele window.open devolve sempre null e não se sabe se abriu.
+function abrirSeparador(url) {
+  const win = window.open(url, "_blank");
+  if (!win) { location.href = url; return null; }
+  try { win.opener = null; } catch (e) {}
+  return win;
+}
+
 function apostarNoJSC() {
   if (!lastChaves.length) { toast("Gera chaves primeiro", "warning"); return; }
   // Prefixo = YYYYMM do PRÓXIMO sorteio (Ter/Sex). Contador persiste DENTRO do mês e
@@ -3910,9 +3919,10 @@ function apostarNoJSC() {
   // em primeiro plano. Não usar await aqui — abortaria silenciosamente o popup.
   aijackpotEnfileirar(lastChaves, prefix, start);
   aijackpotFlush(false);
-  // NOTA: window.open com "noopener" devolve SEMPRE null, mesmo quando o popup abre.
-  // Por isso NÃO usar `if (!win) return` aqui — abortaria silenciosamente a chamada à AIJackpot.
-  window.open(url, "_blank", "noopener");
+  const win = abrirSeparador(url);
+  // Uma extensão pode fechar o separador logo a seguir. (Este teste não serve para
+  // o WhatsApp: por causa do COOP, win.closed dá true com o separador aberto.)
+  if (win) setTimeout(() => { if (win.closed) location.href = url; }, 1500);
   // INCREMENTA o contador para a próxima vez (assim nunca repete dentro do mesmo mês)
   const nextStart = start + total;
   localStorage.setItem("jscStart", String(nextStart));
@@ -3986,7 +3996,7 @@ function prepararPartilhaWhatsApp(chaves, prefix, start) {
 function abrirPartilhaWhatsApp() {
   const msg = window._waMensagem;
   if (!msg) { toast("Nada para partilhar. Clica primeiro no botão JSC.", "warning"); return; }
-  window.open(urlWhatsApp(msg), "_blank");
+  abrirSeparador(urlWhatsApp(msg));
 }
 
 // ════════════════════════════════════════════════════════════════════

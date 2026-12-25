@@ -1,11 +1,12 @@
 // ==UserScript==
 // @name         Euromilhoes — Auto-preencher chaves favoritas no JSC
 // @namespace    aijackpot.pt
-// @version      0.6.0
+// @version      0.6.1
 // @description  Entra via ChavesFavoritas, preenche 5 chaves, guarda nas favoritas e renomeia. Nome com 4 dígitos (PREFIXO_NNNN).
 // @match        https://www.jogossantacasa.pt/web/JogarEuromilhoes/*
 // @match        https://www.jogossantacasa.pt/web/ChavesFavoritas/*
 // @match        https://www.jogossantacasa.pt/web/login/*
+// @match        https://www.jogossantacasa.pt/web/SCHome/*
 // @downloadURL  https://euromilhoes-chi.vercel.app/static/jsc_autofill.user.js
 // @updateURL    https://euromilhoes-chi.vercel.app/static/jsc_autofill.user.js
 // @grant        none
@@ -24,6 +25,7 @@
   // chaves perde-se. Por isso o hash é guardado aqui, em document-start, e só é
   // apagado quando o registo arranca mesmo (já com sessão).
   const isLogin = location.pathname.includes('/web/login');
+  const isHome = location.pathname.includes('/web/SCHome');
   const KEY_ENTRY = 'jsc_autofill_entry';     // { hash, ts }
   const KEY_WA = 'jsc_autofill_wa';           // URL wa.me, à espera do fim do registo
   const KEY_WA_READY = 'jsc_autofill_wa_ok';  // URL wa.me, registo concluído
@@ -224,7 +226,7 @@
     clearActions();
     action('Enviar lista para WhatsApp', () => {
       sessionStorage.removeItem(KEY_WA_READY);
-      window.open(url, '_blank');
+      if (!window.open(url, '_blank')) location.href = url;
     }, '#128c4a');
   }
 
@@ -403,6 +405,11 @@
 
   // ── Boot ────────────────────────────────────────────────────────
   function boot() {
+    // Depois do login o portal abre a página inicial: seguir para as favoritas.
+    if (isHome) {
+      if (entryHash()) location.href = '/web/ChavesFavoritas/';
+      return;
+    }
     if (isLogin) {
       if (!entryHash()) return;
       ui();
