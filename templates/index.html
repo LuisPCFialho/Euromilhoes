@@ -3849,7 +3849,8 @@ function partilharChaves() {
 // Requer o userscript Tampermonkey "Euromilhoes — Auto-preencher chaves no JSC".
 // ════════════════════════════════════════════════════════════════════
 // Calcula o YYYYMM do próximo sorteio EuroMilhões (Ter=2 ou Sex=5).
-// Se hoje for dia de sorteio, usa hoje. Caso contrário, procura o próximo Ter/Sex.
+// Se hoje for dia de sorteio e ainda não forem 19h (fecho das apostas), usa hoje.
+// Caso contrário, procura o próximo Ter/Sex.
 // Devolve info do PRÓXIMO sorteio (Ter/Sex): { yyyymm, numero, dataLabel, dataISO }
 // numero = "046/2026" (contagem de Ter/Sex desde 1 Jan do ano, valida contra âncora 044=02/06/2026)
 // dataLabel = "09 Junho"
@@ -3859,7 +3860,7 @@ function proximoSorteioInfo() {
   const today = new Date();
   const dow = today.getDay();
   let target = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-  if (dow !== 2 && dow !== 5) {
+  if ((dow !== 2 && dow !== 5) || today.getHours() >= 19) {
     for (let i = 1; i <= 7; i++) {
       const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
       if (d.getDay() === 2 || d.getDay() === 5) { target = d; break; }
